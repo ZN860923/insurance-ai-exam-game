@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 壽險考照任務局</title>
+  <style>
+    :root {
+      --ink: #172026;
+      --muted: #60707b;
+      --line: #d9e1e5;
+      --paper: #fbfcf8;
+      --panel: #ffffff;
+      --blue: #1f6feb;
+      --teal: #16856f;
+      --gold: #c98513;
+      --red: #c73d3d;
+      --green: #2c8a55;
+      --violet: #7655d8;
+      --shadow: 0 18px 60px rgba(20, 36, 48, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 85% 10%, rgba(31, 111, 235, 0.12), transparent 28%),
+        linear-gradient(135deg, #f4f7f6 0%, #fff8ea 48%, #eef7f4 100%);
+    }
+
+    button, input { font: inherit; }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      min-height: 100vh;
+      padding: 28px 22px;
+      color: #eff8f6;
+      background: linear-gradient(180deg, #10262f, #173d43 52%, #1a5147);
+      position: sticky;
+      top: 0;
+      align-self: start;
+      overflow: hidden;
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #f5c35f;
+      color: #0f2930;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.22);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: #bdd6d3;
+      font-size: 13px;
+    }
+
+    .ai-orbit {
+      height: 168px;
+      margin: 16px 0 24px;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px;
+      background:
+        linear-gradient(140deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 24px);
+      overflow: hidden;
+    }
+
+    .ai-orbit svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stat-block {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .stat span {
+      display: block;
+      color: #bdd6d3;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .stat strong {
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .source-note {
+      margin-top: 22px;
+      color: #c9ddd9;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    main {
+      padding: 28px;
+      display: grid;
+      gap: 20px;
+      align-content: start;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .intro h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+
+    .intro p {
+      max-width: 720px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.72);
+      box-shadow: 0 10px 30px rgba(15, 35, 45, 0.08);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .mode-switch button,
+    .primary,
+    .ghost,
+    .choice {
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .mode-switch button {
+      min-height: 40px;
+      padding: 9px 12px;
+      color: var(--muted);
+      background: transparent;
+      white-space: nowrap;
+    }
+
+    .mode-switch button.active {
+      color: #fff;
+      background: var(--ink);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .mission,
+    .coach,
+    .map,
+    .review {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.88);
+      box-shadow: var(--shadow);
+    }
+
+    .mission { overflow: hidden; }
+
+    .mission-head {
+      padding: 20px 22px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(31,111,235,0.10), rgba(22,133,111,0.08));
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #0e5649;
+      background: #dff4ef;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .mission-title h3 {
+      margin: 8px 0 0;
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .timer {
+      min-width: 112px;
+      text-align: right;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .timer strong {
+      display: block;
+      color: var(--ink);
+      font-size: 28px;
+      margin-top: 3px;
+    }
+
+    .question-zone { padding: 22px; }
+
+    .scenario {
+      margin: 0 0 16px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--gold);
+      background: #fff6df;
+      line-height: 1.7;
+      color: #5e430d;
+    }
+
+    .question {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.45;
+      letter-spacing: 0;
+    }
+
+    .choices {
+      margin-top: 18px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .choice {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      align-items: start;
+      min-height: 56px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      text-align: left;
+      color: var(--ink);
+      background: #fff;
+      line-height: 1.55;
+    }
+
+    .choice:hover { transform: translateY(-1px); border-color: #99b3c1; }
+
+    .choice-key {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #ecf1f3;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .choice.correct { border-color: rgba(44, 138, 85, 0.75); background: #edfaf2; }
+    .choice.wrong { border-color: rgba(199, 61, 61, 0.75); background: #fff0f0; }
+    .choice.locked { cursor: default; }
+
+    .answer-panel {
+      display: none;
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 8px;
+      background: #f4f8fa;
+      border: 1px solid var(--line);
+      line-height: 1.7;
+    }
+
+    .answer-panel.show { display: block; }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .primary,
+    .ghost {
+      min-height: 44px;
+      padding: 11px 16px;
+      font-weight: 800;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--blue);
+    }
+
+    .ghost {
+      color: var(--ink);
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .primary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      min-width: 190px;
+      height: 12px;
+      border-radius: 999px;
+      background: #e6edf0;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--blue));
+      transition: width 240ms ease;
+    }
+
+    .right-rail {
+      display: grid;
+      gap: 20px;
+    }
+
+    .coach {
+      padding: 20px;
+      display: grid;
+      gap: 15px;
+    }
+
+    .coach-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(135deg, var(--violet), var(--blue));
+    }
+
+    .coach h3,
+    .map h3,
+    .review h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .coach p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .meters {
+      display: grid;
+      gap: 12px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .meter-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e8eef1;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      transition: width 260ms ease;
+    }
+
+    .market { background: var(--blue); }
+    .ethics { background: var(--gold); }
+    .life { background: var(--teal); }
+
+    .map { padding: 20px; }
+
+    .path {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .node {
+      min-height: 82px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      display: grid;
+      align-content: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .node svg {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto;
+      color: var(--muted);
+    }
+
+    .node.done {
+      border-color: rgba(22, 133, 111, 0.55);
+      background: #edf9f5;
+    }
+
+    .node span {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .review {
+      padding: 20px;
+      display: none;
+    }
+
+    .review.show { display: block; }
+
+    .review-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .review-list li {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .review-list strong { color: var(--ink); }
+
+    .flashcards {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .flashcards.show { display: grid; }
+
+    .flashcard {
+      min-height: 220px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      display: grid;
+      align-content: space-between;
+      gap: 20px;
+      cursor: pointer;
+    }
+
+    .flashcard strong {
+      font-size: 20px;
+      line-height: 1.35;
+    }
+
+    .flashcard p {
+      display: none;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .flashcard.open p { display: block; }
+
+    .badge {
+      width: fit-content;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #4b3ca0;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .result-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(13, 27, 34, 0.58);
+      z-index: 5;
+    }
+
+    .result-modal.show { display: grid; }
+
+    .result-box {
+      width: min(680px, 100%);
+      padding: 24px;
+      border-radius: 8px;
+      background: var(--paper);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.28);
+    }
+
+    .result-box h2 {
+      margin: 8px 0 8px;
+      font-size: 34px;
+      letter-spacing: 0;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .result-grid div {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .result-grid span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .result-grid strong { font-size: 24px; }
+
+    @media (max-width: 980px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: relative;
+        min-height: auto;
+      }
+      .dashboard { grid-template-columns: 1fr; }
+      .topbar { display: grid; }
+      .mode-switch { justify-content: flex-start; }
+      .flashcards { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      main { padding: 18px; }
+      .sidebar { padding: 22px 18px; }
+      .mission-head { display: grid; }
+      .timer { text-align: left; }
+      .path { grid-template-columns: repeat(2, 1fr); }
+      .result-grid { grid-template-columns: 1fr; }
+      .question { font-size: 19px; }
+      .choice { grid-template-columns: 30px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 3l7 3v5c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V6l7-3z"/>
+            <path d="M9 12l2 2 4-5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AI 壽險考照任務局</h1>
+          <p>金融市場 × 職業道德 × 壽險實務</p>
+        </div>
+      </div>
+
+      <div class="ai-orbit" aria-label="AI 教練視覺圖">
+        <svg viewBox="0 0 320 168" role="img">
+          <defs>
+            <linearGradient id="chip" x1="0" x2="1">
+              <stop offset="0" stop-color="#7cc8ff"/>
+              <stop offset="1" stop-color="#f5c35f"/>
+            </linearGradient>
+          </defs>
+          <path d="M45 124 C95 40, 206 32, 276 85" stroke="rgba(255,255,255,.36)" stroke-width="2" fill="none"/>
+          <path d="M60 48 C116 118, 212 136, 268 50" stroke="rgba(255,255,255,.24)" stroke-width="2" fill="none"/>
+          <rect x="118" y="42" width="84" height="84" rx="14" fill="url(#chip)"/>
+          <rect x="134" y="58" width="52" height="52" rx="8" fill="#10262f"/>
+          <circle cx="150" cy="82" r="5" fill="#7cc8ff"/>
+          <circle cx="172" cy="82" r="5" fill="#f5c35f"/>
+          <path d="M145 98h32" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <g fill="#f5c35f">
+            <circle cx="48" cy="123" r="5"/>
+            <circle cx="276" cy="85" r="5"/>
+            <circle cx="60" cy="48" r="5"/>
+            <circle cx="268" cy="50" r="5"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="stat-block">
+        <div class="stat"><span>目前分數</span><strong id="scoreText">0</strong></div>
+        <div class="stat"><span>連續答對</span><strong id="streakText">0</strong></div>
+        <div class="stat"><span>任務進度</span><strong id="progressText">1 / 10</strong></div>
+      </div>
+
+      <p class="source-note">
+        本頁為原創練習題與學習遊戲，不是正式題庫。正式考試仍應以壽險公會、人身保險業務員資格測驗統一教材、證基會金融市場常識與職業道德題庫，以及當年度公告為準。
+      </p>
+    </aside>
+
+    <main>
+      <section class="topbar">
+        <div class="intro">
+          <h2>把考照內容變成一場 AI 任務。</h2>
+          <p>你要扮演保險新人，接受 AI 教練的情境挑戰：遇到客戶、商品、金融市場與職業倫理抉擇時，快速選出最接近考試觀念與實務規範的答案。</p>
+        </div>
+        <div class="mode-switch" aria-label="模式切換">
+          <button class="active" data-mode="mission">任務闖關</button>
+          <button data-mode="cards">速記卡</button>
+          <button data-mode="review">錯題本</button>
+        </div>
+      </section>
+
+      <section class="dashboard" id="missionView">
+        <article class="mission">
+          <div class="mission-head">
+            <div class="mission-title">
+              <span class="pill" id="categoryPill">壽險核心</span>
+              <h3 id="missionTitle">新人上線測驗</h3>
+            </div>
+            <div class="timer">AI 壓力計時<strong id="timerText">60</strong></div>
+          </div>
+
+          <div class="question-zone">
+            <p class="scenario" id="scenarioText"></p>
+            <h3 class="question" id="questionText"></h3>
+            <div class="choices" id="choices"></div>
+            <div class="answer-panel" id="answerPanel"></div>
+            <div class="actions">
+              <button class="ghost" id="restartBtn">重新開始</button>
+              <div class="progress-wrap" aria-label="作答進度"><div class="progress-bar" id="progressBar"></div></div>
+              <button class="primary" id="nextBtn" disabled>下一題</button>
+            </div>
+          </div>
+        </article>
+
+        <aside class="right-rail">
+          <section class="coach">
+            <div class="coach-head">
+              <div class="avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 8V4M8 12H4m16 0h-4m-4 4v4"/>
+                  <rect x="7" y="7" width="10" height="10" rx="3"/>
+                </svg>
+              </div>
+              <div>
+                <h3>AI 教練</h3>
+                <p id="coachText">先求判斷方向正確，再追求速度。考試常把「客戶利益、資訊揭露、適合度」藏在情境裡。</p>
+              </div>
+            </div>
+            <div class="meters">
+              <div>
+                <div class="meter-label"><span>金融市場常識</span><strong id="marketPct">0%</strong></div>
+                <div class="meter-track"><div class="meter-fill market" id="marketMeter"></div></div>
+              </div>
+              <div>
+                <div class="meter-label"><span>職業道德</span><strong id="ethicsPct">0%</strong></div>
+                <div class="meter-track"><div class="meter-fill ethics" id="ethicsMeter"></div></div>
+              </div>
+              <div>
+                <div class="meter-label"><span>壽險與保險實務</span><strong id="lifePct">0%</strong></div>
+                <div class="meter-track"><div class="meter-fill life" id="lifeMeter"></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="map">
+            <h3>通關地圖</h3>
+            <div class="path" id="pathNodes"></div>
+          </section>
+        </aside>
+      </section>
+
+      <section class="flashcards" id="cardsView">
+        <article class="flashcard"><span class="badge">金融市場</span><strong>貨幣市場通常處理什麼？</strong><p>短期資金工具與流動性需求，例如國庫券、商業本票、可轉讓定存單等。考點常在「短期」與「資金調度」。</p></article>
+        <article class="flashcard"><span class="badge">職業道德</span><strong>招攬時最重要的底線是什麼？</strong><p>不得誇大、不隱匿重要資訊、不以不當利益誘導成交，並以客戶需求與適合度為核心。</p></article>
+        <article class="flashcard"><span class="badge">壽險核心</span><strong>要保人、被保險人、受益人差在哪？</strong><p>要保人負責訂約與繳費；被保險人是保險事故發生的對象；受益人是在約定事故發生後請求保險金的人。</p></article>
+        <article class="flashcard"><span class="badge">保單條款</span><strong>告知義務常考什麼？</strong><p>訂約時應據實說明重要事項。若故意隱匿或不實告知，可能影響契約效力與理賠結果。</p></article>
+        <article class="flashcard"><span class="badge">市場風險</span><strong>利率上升對債券價格通常怎樣？</strong><p>通常呈反向關係：市場利率上升時，既有固定利率債券價格常下跌；利率下降時則常上漲。</p></article>
+        <article class="flashcard"><span class="badge">AI 考前法</span><strong>遇到情境題先抓什麼字？</strong><p>先抓「誰的利益」「是否充分揭露」「是否符合需求」「有無利益衝突」「是否越權承諾」。</p></article>
+      </section>
+
+      <section class="review" id="reviewView">
+        <h3>錯題本</h3>
+        <ul class="review-list" id="reviewList"></ul>
+      </section>
+    </main>
+  </div>
+
+  <div class="result-modal" id="resultModal" role="dialog" aria-modal="true">
+    <div class="result-box">
+      <span class="pill">任務完成</span>
+      <h2 id="resultTitle">你完成了今日模擬局</h2>
+      <p id="resultText"></p>
+      <div class="result-grid">
+        <div><span>總分</span><strong id="finalScore">0</strong></div>
+        <div><span>答對率</span><strong id="finalRate">0%</strong></div>
+        <div><span>錯題數</span><strong id="finalMiss">0</strong></div>
+      </div>
+      <button class="primary" id="closeResult">回到任務局</button>
+    </div>
+  </div>
+
+  <script>
+    const missions = [
+      {
+        category: "壽險核心",
+        title: "角色辨識",
+        scenario: "客戶想替家人規劃保障，但一直把繳費者、被保障者、領錢的人混在一起。",
+        question: "在人身保險契約中，哪一個角色通常是保險事故發生所繫之人？",
+        choices: ["要保人", "被保險人", "受益人", "保險代理人"],
+        answer: 1,
+        explain: "被保險人是以其生命、身體或健康作為保險事故判斷基礎的人。要保人負責訂約與繳費，受益人則是在約定事故發生後請求保險金。",
+        tip: "看到題目問「事故發生在誰身上」，優先想到被保險人。",
+        bucket: "life"
+      },
+      {
+        category: "職業道德",
+        title: "適合度判斷",
+        scenario: "一位剛退休的客戶希望資金穩定，卻被推薦高波動且流動性低的商品。",
+        question: "業務員最應先完成哪一件事？",
+        choices: ["先強調高報酬可能性", "了解需求、風險承受度與財務狀況", "請客戶先簽名再慢慢說明", "承諾未來一定能獲利"],
+        answer: 1,
+        explain: "職業道德與招攬實務重視客戶利益、需求分析與適合度。不能只用報酬吸引，也不能先簽後說或保證獲利。",
+        tip: "情境題只要出現退休、保守、資金用途，通常在考適合度與客戶利益。",
+        bucket: "ethics"
+      },
+      {
+        category: "金融市場",
+        title: "市場工具",
+        scenario: "AI 教練把不同金融商品丟到桌上，要你分辨哪個比較偏短期資金調度。",
+        question: "下列何者最接近貨幣市場工具的性質？",
+        choices: ["普通股", "長期公司債", "商業本票", "不動產投資"],
+        answer: 2,
+        explain: "貨幣市場通常指短期資金市場，常見工具包含國庫券、商業本票、銀行承兌匯票、可轉讓定存單等。",
+        tip: "貨幣市場關鍵字是「短期、流動性、資金調度」。",
+        bucket: "market"
+      },
+      {
+        category: "壽險實務",
+        title: "告知義務",
+        scenario: "客戶擔心保費變高，詢問是否可以不要寫最近的重大就醫紀錄。",
+        question: "最符合正確招攬與核保觀念的回應是什麼？",
+        choices: ["只要沒被問到就都不用說", "建議據實填寫要保書詢問事項", "先投保成功再補資料", "業務員代替客戶決定哪些不用寫"],
+        answer: 1,
+        explain: "要保書詢問事項應據實說明。隱匿或不實告知可能影響契約效力與理賠，業務員也不應引導客戶隱瞞。",
+        tip: "告知義務題的安全答案通常和據實、完整、不可代填不實資料有關。",
+        bucket: "life"
+      },
+      {
+        category: "職業道德",
+        title: "利益衝突",
+        scenario: "你發現某商品佣金較高，但客戶需求其實更適合另一個保障型方案。",
+        question: "較符合職業道德的作法是什麼？",
+        choices: ["優先推薦佣金最高者", "以客戶需求與適合度說明不同方案", "只揭露對成交有利的內容", "用限時壓力讓客戶立刻決定"],
+        answer: 1,
+        explain: "金融從業人員應避免利益衝突傷害客戶權益。推薦商品時應揭露重要資訊，並以客戶需求、風險與保障缺口為核心。",
+        tip: "看到佣金、壓力銷售、隱匿資訊，就是職業倫理警訊。",
+        bucket: "ethics"
+      },
+      {
+        category: "金融市場",
+        title: "利率與債券",
+        scenario: "市場新聞說升息預期升高，AI 教練要求你判斷債券價格方向。",
+        question: "一般而言，市場利率上升時，既有固定利率債券價格通常會如何變化？",
+        choices: ["上漲", "下跌", "完全不受影響", "一定變成股票"],
+        answer: 1,
+        explain: "債券價格與市場利率通常呈反向關係。市場利率上升，新發行債券殖利率較高，既有低票息債券吸引力下降，價格常下跌。",
+        tip: "利率與債券價格反向，是金融市場常識高頻觀念。",
+        bucket: "market"
+      },
+      {
+        category: "壽險核心",
+        title: "保險功能",
+        scenario: "朋友說保險就是投資，買了就一定要賺錢。",
+        question: "下列哪一項最能說明人身保險的核心功能？",
+        choices: ["保證短期獲利", "風險移轉與經濟補償", "避開所有稅務責任", "取代所有金融規劃"],
+        answer: 1,
+        explain: "人身保險的核心在於透過危險共同團體分散風險，於約定事故發生時提供經濟補償或給付。",
+        tip: "考壽險功能時，先回到風險移轉、保障、經濟安定。",
+        bucket: "life"
+      },
+      {
+        category: "職業道德",
+        title: "資訊揭露",
+        scenario: "客戶只想知道保費，對除外責任、等待期與解約可能損失沒有概念。",
+        question: "業務員在招攬時較應如何處理？",
+        choices: ["只講保費最低即可", "清楚說明重要權利義務與限制", "把條款留到理賠時再說", "告訴客戶條款都差不多不用看"],
+        answer: 1,
+        explain: "招攬時應充分揭露重要資訊，包括保障範圍、除外責任、等待期、費用與可能損失等，避免客戶因資訊不足做出錯誤決定。",
+        tip: "考題看到除外責任、等待期、解約，通常在考重要資訊揭露。",
+        bucket: "ethics"
+      },
+      {
+        category: "金融市場",
+        title: "風險分散",
+        scenario: "AI 教練給你一個投資組合，裡面只有單一股票與單一產業。",
+        question: "下列哪一個觀念最能降低單一標的或單一產業造成的波動風險？",
+        choices: ["槓桿加倍", "集中持有", "分散投資", "只看朋友推薦"],
+        answer: 2,
+        explain: "分散投資可以降低單一公司、單一產業或單一資產類別的非系統性風險，但不能消除所有市場風險。",
+        tip: "分散投資不是保證獲利，而是風險管理工具。",
+        bucket: "market"
+      },
+      {
+        category: "壽險實務",
+        title: "受益人觀念",
+        scenario: "客戶問：如果發生約定事故，誰可以依保單請求保險金？",
+        question: "最直接的答案是什麼？",
+        choices: ["受益人", "任何親戚", "業務員", "同事"],
+        answer: 0,
+        explain: "受益人是依契約約定，在保險事故發生後享有保險金請求權的人。實務仍須依保單條款、指定方式與相關法令判斷。",
+        tip: "題目問誰領保險金，先找受益人；題目問誰訂約繳費，找要保人。",
+        bucket: "life"
+      }
+    ];
+
+    const state = {
+      index: 0,
+      score: 0,
+      streak: 0,
+      selected: null,
+      wrongs: [],
+      timer: 60,
+      timerId: null,
+      buckets: { market: { correct: 0, total: 0 }, ethics: { correct: 0, total: 0 }, life: { correct: 0, total: 0 } }
+    };
+
+    const els = {
+      categoryPill: document.getElementById("categoryPill"),
+      missionTitle: document.getElementById("missionTitle"),
+      scenarioText: document.getElementById("scenarioText"),
+      questionText: document.getElementById("questionText"),
+      choices: document.getElementById("choices"),
+      answerPanel: document.getElementById("answerPanel"),
+      nextBtn: document.getElementById("nextBtn"),
+      restartBtn: document.getElementById("restartBtn"),
+      scoreText: document.getElementById("scoreText"),
+      streakText: document.getElementById("streakText"),
+      progressText: document.getElementById("progressText"),
+      progressBar: document.getElementById("progressBar"),
+      coachText: document.getElementById("coachText"),
+      timerText: document.getElementById("timerText"),
+      pathNodes: document.getElementById("pathNodes"),
+      marketMeter: document.getElementById("marketMeter"),
+      ethicsMeter: document.getElementById("ethicsMeter"),
+      lifeMeter: document.getElementById("lifeMeter"),
+      marketPct: document.getElementById("marketPct"),
+      ethicsPct: document.getElementById("ethicsPct"),
+      lifePct: document.getElementById("lifePct"),
+      missionView: document.getElementById("missionView"),
+      cardsView: document.getElementById("cardsView"),
+      reviewView: document.getElementById("reviewView"),
+      reviewList: document.getElementById("reviewList"),
+      resultModal: document.getElementById("resultModal"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultText: document.getElementById("resultText"),
+      finalScore: document.getElementById("finalScore"),
+      finalRate: document.getElementById("finalRate"),
+      finalMiss: document.getElementById("finalMiss"),
+      closeResult: document.getElementById("closeResult")
+    };
+
+    function iconFor(i) {
+      const icons = [
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-5"/></svg>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7h8"/><path d="M8 12h8"/><path d="M8 17h5"/><rect x="5" y="3" width="14" height="18" rx="2"/></svg>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6"/></svg>'
+      ];
+      return icons[i % icons.length];
+    }
+
+    function renderPath() {
+      els.pathNodes.innerHTML = missions.slice(0, 10).map((m, i) => `
+        <div class="node ${i < state.index ? "done" : ""}">
+          ${iconFor(i)}
+          <span>${i + 1}. ${m.category}</span>
+        </div>
+      `).join("");
+    }
+
+    function startTimer() {
+      clearInterval(state.timerId);
+      state.timer = 60;
+      els.timerText.textContent = state.timer;
+      state.timerId = setInterval(() => {
+        state.timer -= 1;
+        els.timerText.textContent = state.timer;
+        if (state.timer <= 0) {
+          clearInterval(state.timerId);
+          if (state.selected === null) lockAnswer(-1);
+        }
+      }, 1000);
+    }
+
+    function renderMission() {
+      const mission = missions[state.index];
+      state.selected = null;
+      els.categoryPill.textContent = mission.category;
+      els.missionTitle.textContent = mission.title;
+      els.scenarioText.textContent = mission.scenario;
+      els.questionText.textContent = mission.question;
+      els.answerPanel.classList.remove("show");
+      els.answerPanel.innerHTML = "";
+      els.nextBtn.disabled = true;
+      els.nextBtn.textContent = state.index === missions.length - 1 ? "完成任務" : "下一題";
+      els.choices.innerHTML = mission.choices.map((choice, i) => `
+        <button class="choice" data-choice="${i}">
+          <span class="choice-key">${String.fromCharCode(65 + i)}</span>
+          <span>${choice}</span>
+        </button>
+      `).join("");
+      document.querySelectorAll(".choice").forEach(btn => {
+        btn.addEventListener("click", () => lockAnswer(Number(btn.dataset.choice)));
+      });
+      updateHud();
+      renderPath();
+      startTimer();
+    }
+
+    function lockAnswer(choiceIndex) {
+      if (state.selected !== null) return;
+      clearInterval(state.timerId);
+      const mission = missions[state.index];
+      state.selected = choiceIndex;
+      const isCorrect = choiceIndex === mission.answer;
+      state.buckets[mission.bucket].total += 1;
+
+      if (isCorrect) {
+        const speedBonus = Math.max(0, Math.floor(state.timer / 10));
+        state.score += 10 + speedBonus + Math.min(state.streak, 3);
+        state.streak += 1;
+        state.buckets[mission.bucket].correct += 1;
+        els.coachText.textContent = mission.tip;
+      } else {
+        state.streak = 0;
+        state.wrongs.push({ ...mission, chosen: choiceIndex });
+        els.coachText.textContent = "這題先收進錯題本。考前最有效率的做法，是把錯題變成自己的判斷口訣。";
+      }
+
+      document.querySelectorAll(".choice").forEach(btn => {
+        const value = Number(btn.dataset.choice);
+        btn.classList.add("locked");
+        if (value === mission.answer) btn.classList.add("correct");
+        if (value === choiceIndex && !isCorrect) btn.classList.add("wrong");
+      });
+
+      const chosenText = choiceIndex === -1 ? "時間到，未作答" : mission.choices[choiceIndex];
+      els.answerPanel.innerHTML = `<strong>${isCorrect ? "答對了" : "再練一次"}：</strong>${mission.explain}<br><strong>你的選擇：</strong>${chosenText}`;
+      els.answerPanel.classList.add("show");
+      els.nextBtn.disabled = false;
+      updateHud();
+      renderReview();
+    }
+
+    function updateHud() {
+      els.scoreText.textContent = state.score;
+      els.streakText.textContent = state.streak;
+      els.progressText.textContent = `${Math.min(state.index + 1, missions.length)} / ${missions.length}`;
+      els.progressBar.style.width = `${(state.index / missions.length) * 100}%`;
+      updateMeters();
+    }
+
+    function updateMeters() {
+      const map = [
+        ["market", els.marketMeter, els.marketPct],
+        ["ethics", els.ethicsMeter, els.ethicsPct],
+        ["life", els.lifeMeter, els.lifePct]
+      ];
+      map.forEach(([key, bar, label]) => {
+        const item = state.buckets[key];
+        const pct = item.total ? Math.round((item.correct / item.total) * 100) : 0;
+        bar.style.width = `${pct}%`;
+        label.textContent = `${pct}%`;
+      });
+    }
+
+    function nextMission() {
+      if (state.index < missions.length - 1) {
+        state.index += 1;
+        renderMission();
+      } else {
+        finishGame();
+      }
+    }
+
+    function finishGame() {
+      clearInterval(state.timerId);
+      els.progressBar.style.width = "100%";
+      const correct = missions.length - state.wrongs.length;
+      const rate = Math.round((correct / missions.length) * 100);
+      els.finalScore.textContent = state.score;
+      els.finalRate.textContent = `${rate}%`;
+      els.finalMiss.textContent = state.wrongs.length;
+      els.resultTitle.textContent = rate >= 80 ? "你已具備上考場的節奏感" : "你已找到最該補強的章節";
+      els.resultText.textContent = rate >= 80
+        ? "接下來建議用正式教材與最新題庫做限時模擬，把速度與法規細節補齊。"
+        : "先回到錯題本，把錯的題目整理成三句口訣，再重跑一次任務局。";
+      els.resultModal.classList.add("show");
+    }
+
+    function restartGame() {
+      clearInterval(state.timerId);
+      state.index = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.selected = null;
+      state.wrongs = [];
+      state.buckets = { market: { correct: 0, total: 0 }, ethics: { correct: 0, total: 0 }, life: { correct: 0, total: 0 } };
+      els.coachText.textContent = "先求判斷方向正確，再追求速度。考試常把「客戶利益、資訊揭露、適合度」藏在情境裡。";
+      els.resultModal.classList.remove("show");
+      renderReview();
+      renderMission();
+    }
+
+    function renderReview() {
+      if (!state.wrongs.length) {
+        els.reviewList.innerHTML = "<li><strong>目前沒有錯題。</strong><br>保持這個節奏，答題時繼續抓關鍵字。</li>";
+        return;
+      }
+      els.reviewList.innerHTML = state.wrongs.map(item => {
+        const chosen = item.chosen === -1 ? "時間到未作答" : item.choices[item.chosen];
+        return `<li><strong>${item.category}｜${item.title}</strong><br>題目：${item.question}<br>你的答案：${chosen}<br>正解：${item.choices[item.answer]}<br>${item.tip}</li>`;
+      }).join("");
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mode]").forEach(item => item.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.mode;
+        els.missionView.style.display = mode === "mission" ? "grid" : "none";
+        els.cardsView.classList.toggle("show", mode === "cards");
+        els.reviewView.classList.toggle("show", mode === "review");
+      });
+    });
+
+    document.querySelectorAll(".flashcard").forEach(card => {
+      card.addEventListener("click", () => card.classList.toggle("open"));
+    });
+
+    els.nextBtn.addEventListener("click", nextMission);
+    els.restartBtn.addEventListener("click", restartGame);
+    els.closeResult.addEventListener("click", () => els.resultModal.classList.remove("show"));
+    renderReview();
+    renderMission();
+  </script>
+</body>
+</html>
