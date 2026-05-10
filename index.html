@@ -203,6 +203,7 @@
 
     .mission,
     .coach,
+    .monster-lab,
     .map,
     .review {
       border: 1px solid var(--line);
@@ -439,11 +440,104 @@
       transition: width 260ms ease;
     }
 
+    .rank-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
     .market { background: var(--blue); }
     .ethics { background: var(--gold); }
     .life { background: var(--teal); }
 
     .map { padding: 20px; }
+
+    .monster-lab {
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .monster-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .monster-card {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      align-items: center;
+    }
+
+    .monster-card.defeated {
+      border-color: rgba(44, 138, 85, 0.45);
+      background: #eefaf3;
+    }
+
+    .monster-face {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: #fff;
+      background: linear-gradient(135deg, #c73d3d, #7655d8);
+    }
+
+    .monster-card.defeated .monster-face {
+      background: linear-gradient(135deg, #2c8a55, #16856f);
+    }
+
+    .monster-meta {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .monster-meta strong {
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .monster-meta span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .hp-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #edf1f3;
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--red), var(--gold));
+    }
+
+    .empty-state {
+      padding: 14px;
+      border: 1px dashed #b9c8cf;
+      border-radius: 8px;
+      color: var(--muted);
+      background: #fbfdfc;
+      line-height: 1.6;
+      font-size: 13px;
+    }
 
     .path {
       display: grid;
@@ -581,7 +675,7 @@
 
     .result-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       margin: 18px 0;
     }
@@ -669,6 +763,7 @@
       <div class="stat-block">
         <div class="stat"><span>目前分數</span><strong id="scoreText">0</strong></div>
         <div class="stat"><span>連續答對</span><strong id="streakText">0</strong></div>
+        <div class="stat"><span>擊破弱點</span><strong id="defeatedText">0</strong></div>
         <div class="stat"><span>任務進度</span><strong id="progressText">1 / 10</strong></div>
       </div>
 
@@ -681,7 +776,7 @@
       <section class="topbar">
         <div class="intro">
           <h2>把考照內容變成一場 AI 任務。</h2>
-          <p>你要扮演保險新人，接受 AI 教練的情境挑戰：遇到客戶、商品、金融市場與職業倫理抉擇時，快速選出最接近考試觀念與實務規範的答案。</p>
+          <p>你要扮演保險新人，接受 AI 教練的情境挑戰：答錯會生成風險怪，答對同類題就能削弱弱點，讓刷題變成一輪有回饋的考前訓練。</p>
         </div>
         <div class="mode-switch" aria-label="模式切換">
           <button class="active" data-mode="mission">任務闖關</button>
@@ -741,6 +836,15 @@
                 <div class="meter-track"><div class="meter-fill life" id="lifeMeter"></div></div>
               </div>
             </div>
+            <div class="rank-line">
+              <span>目前段位</span>
+              <strong id="rankText">新人暖身</strong>
+            </div>
+          </section>
+
+          <section class="monster-lab">
+            <h3>風險怪雷達</h3>
+            <div class="monster-list" id="monsterList"></div>
           </section>
 
           <section class="map">
@@ -775,6 +879,7 @@
         <div><span>總分</span><strong id="finalScore">0</strong></div>
         <div><span>答對率</span><strong id="finalRate">0%</strong></div>
         <div><span>錯題數</span><strong id="finalMiss">0</strong></div>
+        <div><span>擊破弱點</span><strong id="finalDefeated">0</strong></div>
       </div>
       <button class="primary" id="closeResult">回到任務局</button>
     </div>
@@ -900,6 +1005,8 @@
       streak: 0,
       selected: null,
       wrongs: [],
+      monsters: {},
+      defeated: 0,
       timer: 60,
       timerId: null,
       buckets: { market: { correct: 0, total: 0 }, ethics: { correct: 0, total: 0 }, life: { correct: 0, total: 0 } }
@@ -916,6 +1023,7 @@
       restartBtn: document.getElementById("restartBtn"),
       scoreText: document.getElementById("scoreText"),
       streakText: document.getElementById("streakText"),
+      defeatedText: document.getElementById("defeatedText"),
       progressText: document.getElementById("progressText"),
       progressBar: document.getElementById("progressBar"),
       coachText: document.getElementById("coachText"),
@@ -927,6 +1035,8 @@
       marketPct: document.getElementById("marketPct"),
       ethicsPct: document.getElementById("ethicsPct"),
       lifePct: document.getElementById("lifePct"),
+      rankText: document.getElementById("rankText"),
+      monsterList: document.getElementById("monsterList"),
       missionView: document.getElementById("missionView"),
       cardsView: document.getElementById("cardsView"),
       reviewView: document.getElementById("reviewView"),
@@ -937,6 +1047,7 @@
       finalScore: document.getElementById("finalScore"),
       finalRate: document.getElementById("finalRate"),
       finalMiss: document.getElementById("finalMiss"),
+      finalDefeated: document.getElementById("finalDefeated"),
       closeResult: document.getElementById("closeResult")
     };
 
@@ -948,6 +1059,81 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6"/></svg>'
       ];
       return icons[i % icons.length];
+    }
+
+    const bucketMeta = {
+      market: { label: "金融市場", monster: "市場波動怪", hint: "用短期工具、利率債券、分散風險三個口訣處理。" },
+      ethics: { label: "職業道德", monster: "招攬陷阱怪", hint: "看到保證獲利、隱匿資訊、壓力成交就先踩煞車。" },
+      life: { label: "壽險實務", monster: "保單條款怪", hint: "先分清角色、告知義務、受益人與保障功能。" }
+    };
+
+    function monsterIcon() {
+      return '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="7" width="14" height="12" rx="4"/><path d="M8 7V4"/><path d="M16 7V4"/><path d="M9 13h.01"/><path d="M15 13h.01"/><path d="M10 17h4"/></svg>';
+    }
+
+    function spawnMonster(mission, chosen) {
+      const key = mission.bucket;
+      const meta = bucketMeta[key];
+      const current = state.monsters[key] || {
+        key,
+        name: meta.monster,
+        label: meta.label,
+        hp: 0,
+        maxHp: 3,
+        misses: 0,
+        lastTitle: mission.title,
+        lastChosen: ""
+      };
+      current.hp = Math.min(current.maxHp, current.hp + 1);
+      current.misses += 1;
+      current.lastTitle = mission.title;
+      current.lastChosen = chosen;
+      state.monsters[key] = current;
+      return current;
+    }
+
+    function attackMonster(bucket) {
+      const monster = state.monsters[bucket];
+      if (!monster || monster.hp <= 0) return null;
+      monster.hp -= 1;
+      if (monster.hp <= 0) {
+        monster.hp = 0;
+        state.defeated += 1;
+      }
+      return monster;
+    }
+
+    function renderMonsters() {
+      const monsters = Object.values(state.monsters);
+      if (!monsters.length) {
+        els.monsterList.innerHTML = '<div class="empty-state">還沒有風險怪。答錯的章節會在這裡變成弱點目標；之後答對同類題，就能把它擊破。</div>';
+        return;
+      }
+      els.monsterList.innerHTML = monsters.map(monster => {
+        const hpPct = Math.round((monster.hp / monster.maxHp) * 100);
+        const defeated = monster.hp === 0;
+        return `
+          <div class="monster-card ${defeated ? "defeated" : ""}">
+            <div class="monster-face" aria-hidden="true">${monsterIcon()}</div>
+            <div class="monster-meta">
+              <strong>${defeated ? "已擊破：" : ""}${monster.name}</strong>
+              <span>${monster.label}｜最近卡點：${monster.lastTitle}</span>
+              <div class="hp-track"><div class="hp-fill" style="width:${hpPct}%"></div></div>
+              <span>${defeated ? "弱點已清除" : `弱點值 ${monster.hp}/${monster.maxHp}。下一題同類答對可削弱。`}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getRank(overall, answered) {
+      if (answered < 3) return "新人暖身";
+      if (answered < 6 && overall >= 75) return "觀念成形中";
+      if (overall >= 90) return "準上榜顧問";
+      if (overall >= 75) return "穩健應試員";
+      if (overall >= 55) return "觀念成形中";
+      if (overall > 0) return "新人暖身";
+      return "新人暖身";
     }
 
     function renderPath() {
@@ -1004,6 +1190,7 @@
       const mission = missions[state.index];
       state.selected = choiceIndex;
       const isCorrect = choiceIndex === mission.answer;
+      const chosenText = choiceIndex === -1 ? "時間到，未作答" : mission.choices[choiceIndex];
       state.buckets[mission.bucket].total += 1;
 
       if (isCorrect) {
@@ -1011,11 +1198,17 @@
         state.score += 10 + speedBonus + Math.min(state.streak, 3);
         state.streak += 1;
         state.buckets[mission.bucket].correct += 1;
-        els.coachText.textContent = mission.tip;
+        const hit = attackMonster(mission.bucket);
+        els.coachText.textContent = hit
+          ? hit.hp === 0
+            ? `漂亮，${bucketMeta[mission.bucket].monster} 被擊破。${mission.tip}`
+            : `命中弱點，${bucketMeta[mission.bucket].monster} 剩 ${hit.hp} 格。${mission.tip}`
+          : mission.tip;
       } else {
         state.streak = 0;
         state.wrongs.push({ ...mission, chosen: choiceIndex });
-        els.coachText.textContent = "這題先收進錯題本。考前最有效率的做法，是把錯題變成自己的判斷口訣。";
+        const monster = spawnMonster(mission, chosenText);
+        els.coachText.textContent = `你被「${chosenText}」這個選項帶走了，${monster.name} 出現。${bucketMeta[mission.bucket].hint}`;
       }
 
       document.querySelectorAll(".choice").forEach(btn => {
@@ -1025,7 +1218,6 @@
         if (value === choiceIndex && !isCorrect) btn.classList.add("wrong");
       });
 
-      const chosenText = choiceIndex === -1 ? "時間到，未作答" : mission.choices[choiceIndex];
       els.answerPanel.innerHTML = `<strong>${isCorrect ? "答對了" : "再練一次"}：</strong>${mission.explain}<br><strong>你的選擇：</strong>${chosenText}`;
       els.answerPanel.classList.add("show");
       els.nextBtn.disabled = false;
@@ -1036,9 +1228,11 @@
     function updateHud() {
       els.scoreText.textContent = state.score;
       els.streakText.textContent = state.streak;
+      els.defeatedText.textContent = state.defeated;
       els.progressText.textContent = `${Math.min(state.index + 1, missions.length)} / ${missions.length}`;
       els.progressBar.style.width = `${(state.index / missions.length) * 100}%`;
       updateMeters();
+      renderMonsters();
     }
 
     function updateMeters() {
@@ -1053,6 +1247,10 @@
         bar.style.width = `${pct}%`;
         label.textContent = `${pct}%`;
       });
+      const answered = Object.values(state.buckets).reduce((sum, item) => sum + item.total, 0);
+      const correct = Object.values(state.buckets).reduce((sum, item) => sum + item.correct, 0);
+      const overall = answered ? Math.round((correct / answered) * 100) : 0;
+      els.rankText.textContent = `${getRank(overall, answered)}｜擊破 ${state.defeated}`;
     }
 
     function nextMission() {
@@ -1072,10 +1270,11 @@
       els.finalScore.textContent = state.score;
       els.finalRate.textContent = `${rate}%`;
       els.finalMiss.textContent = state.wrongs.length;
+      els.finalDefeated.textContent = state.defeated;
       els.resultTitle.textContent = rate >= 80 ? "你已具備上考場的節奏感" : "你已找到最該補強的章節";
       els.resultText.textContent = rate >= 80
-        ? "接下來建議用正式教材與最新題庫做限時模擬，把速度與法規細節補齊。"
-        : "先回到錯題本，把錯的題目整理成三句口訣，再重跑一次任務局。";
+        ? "接下來建議用正式教材與最新題庫做限時模擬，把速度、法規細節與剩下的風險怪補齊。"
+        : "先回到錯題本，把錯的題目整理成三句口訣，再重跑一次任務局擊破弱點。";
       els.resultModal.classList.add("show");
     }
 
@@ -1086,6 +1285,8 @@
       state.streak = 0;
       state.selected = null;
       state.wrongs = [];
+      state.monsters = {};
+      state.defeated = 0;
       state.buckets = { market: { correct: 0, total: 0 }, ethics: { correct: 0, total: 0 }, life: { correct: 0, total: 0 } };
       els.coachText.textContent = "先求判斷方向正確，再追求速度。考試常把「客戶利益、資訊揭露、適合度」藏在情境裡。";
       els.resultModal.classList.remove("show");
@@ -1100,7 +1301,8 @@
       }
       els.reviewList.innerHTML = state.wrongs.map(item => {
         const chosen = item.chosen === -1 ? "時間到未作答" : item.choices[item.chosen];
-        return `<li><strong>${item.category}｜${item.title}</strong><br>題目：${item.question}<br>你的答案：${chosen}<br>正解：${item.choices[item.answer]}<br>${item.tip}</li>`;
+        const meta = bucketMeta[item.bucket];
+        return `<li><strong>${meta.monster}｜${item.title}</strong><br>題目：${item.question}<br>你的答案：${chosen}<br>正解：${item.choices[item.answer]}<br>重練口訣：${item.tip}<br>擊破方式：下一次遇到「${meta.label}」題型，先想 ${meta.hint}</li>`;
       }).join("");
     }
 
